@@ -118,6 +118,21 @@ source <(fzf --zsh)
 eval "$(zoxide init --cmd cd zsh)"
 eval "$(mise activate zsh)"
 
-claude-personal() {
-    CLAUDE_CONFIG_DIR=~/.claude-personal claude "$@"
+# claude-<name> wrapper per ~/.claude-<name> profile dir
+for _p in ~/.claude-*(N/:t); do
+    eval "${_p#.}() { CLAUDE_CONFIG_DIR=~/$_p claude \"\$@\" }"
+done
+unset _p
+
+# Switch the shell's Claude profile; shown in the p10k claude_profile segment.
+claude-profile() {
+    case "$1" in
+        ""|default) unset CLAUDE_CONFIG_DIR ;;
+        *)
+            [[ -d ~/.claude-$1 ]] || { echo "claude-profile: no ~/.claude-$1" >&2; return 1; }
+            export CLAUDE_CONFIG_DIR=~/.claude-$1
+            ;;
+    esac
 }
+_claude-profile() { compadd default ${${(f)"$(print -l ~/.claude-*(N/:t))"}#.claude-} }
+compdef _claude-profile claude-profile

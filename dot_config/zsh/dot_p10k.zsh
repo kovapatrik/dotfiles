@@ -79,6 +79,7 @@
     kubecontext             # current kubernetes context (https://kubernetes.io/)
     terraform               # terraform workspace (https://www.terraform.io)
     # terraform_version     # terraform version (https://www.terraform.io)
+    claude_profile          # claude profile while typing claude/claude-<name> (see prompt_claude_profile)
     aws                     # aws profile (https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-profiles.html)
     aws_eb_env              # aws elastic beanstalk environment (https://aws.amazon.com/elasticbeanstalk/)
     azure                   # azure account name (https://docs.microsoft.com/en-us/cli/azure)
@@ -1674,6 +1675,31 @@
     # instant_prompt_example. This will give us the same `example` prompt segment in the instant
     # and regular prompts.
     prompt_example
+  }
+
+  # Claude profile (CLAUDE_CONFIG_DIR=~/.claude-<name>), shown only while typing a claude command.
+  # `claude` shows the exported profile; each `claude-<name>` wrapper gets its own fixed segment.
+  function _claude_profile_segment() {
+    p10k segment -f 208 -i '●' -t "claude:$1"
+  }
+
+  function prompt_claude_profile() {
+    local name=default
+    [[ $CLAUDE_CONFIG_DIR == */.claude-* ]] && name=${CLAUDE_CONFIG_DIR##*/.claude-}
+    _claude_profile_segment $name
+  }
+  typeset -g POWERLEVEL9K_CLAUDE_PROFILE_SHOW_ON_COMMAND='claude'
+
+  () {
+    local name seg
+    local -i i=${POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS[(i)claude_profile]}
+    for name in ~/.claude-*(N/:t); do
+      name=${name#.claude-}
+      seg=claude_profile_${name//[^[:alnum:]]/_}
+      functions[prompt_$seg]="_claude_profile_segment ${(q)name}"
+      typeset -g POWERLEVEL9K_${(U)seg}_SHOW_ON_COMMAND=claude-$name
+      POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS[i]+=($seg)
+    done
   }
 
   # User-defined prompt segments can be customized the same way as built-in segments.
